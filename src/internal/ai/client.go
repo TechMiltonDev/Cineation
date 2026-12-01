@@ -412,14 +412,14 @@ func ParseModelList(raw string) []string {
 	return out
 }
 
-// RetryDelay parses Retry-After for callers that choose to wait before retrying.
+// RetryDelay parses a numeric Retry-After value for user-facing cooldown guidance.
 func RetryDelay(value string) time.Duration {
 	seconds, err := strconv.Atoi(strings.TrimSpace(value))
 	if err != nil || seconds < 0 {
 		return 0
 	}
-	if seconds > 60 {
-		seconds = 60
+	if seconds > 86400 {
+		seconds = 86400
 	}
 	return time.Duration(seconds) * time.Second
 }
