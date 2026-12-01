@@ -123,6 +123,7 @@ func (c *Client) PlanScript(ctx context.Context, req ScriptRequest, sessionID ..
 	}
 	userJSON, _ := json.Marshal(user)
 	var lastErr error
+	var attemptErrors []error
 	for _, model := range c.models {
 		var script Script
 		err := c.requestJSON(ctx, model, system, string(userJSON), &script, sessionID...)
@@ -133,10 +134,12 @@ func (c *Client) PlanScript(ctx context.Context, req ScriptRequest, sessionID ..
 			}
 		}
 		lastErr = fmt.Errorf("modelo %s: %w", model, err)
+		attemptErrors = append(attemptErrors, lastErr)
 		if !shouldFallback(err) {
 			return Script{}, lastErr
 		}
 	}
+	if len(attemptErrors) > 1 { lastErr = errors.Join(attemptErrors...) }
 	return Script{}, fmt.Errorf("não foi possível criar o roteiro: %w", lastErr)
 }
 
@@ -237,17 +240,20 @@ func (c *Client) Generate(ctx context.Context, prompt, existing string, sessionI
 	}
 
 	var lastErr error
+	var attemptErrors []error
 	for _, model := range c.models {
 		result, err := c.generateWithModel(ctx, model, system, user, sessionID...)
 		if err == nil {
 			return result, nil
 		}
 		lastErr = fmt.Errorf("modelo %s: %w", model, err)
+		attemptErrors = append(attemptErrors, lastErr)
 		if !shouldFallback(err) {
 			return Result{}, lastErr
 		}
 	}
-	return Result{}, fmt.Errorf("todos os modelos configurados falharam; último erro: %w", lastErr)
+	if len(attemptErrors) > 1 { lastErr = errors.Join(attemptErrors...) }
+	return Result{}, fmt.Errorf("todos os modelos configurados falharam: %w", lastErr)
 }
 
 func (c *Client) generateWithModel(ctx context.Context, model, system, user string, sessionID ...string) (Result, error) {

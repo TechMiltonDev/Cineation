@@ -31,7 +31,15 @@ func main() {
 	default:
 		log.Fatalf("AI_ENGINE inválido: use direct ou opencode")
 	}
-	handler := appserver.New(store, generator)
+	var advisor appserver.ErrorAdvisor
+	if strings.ToLower(env("ERROR_AGENT", "auto")) != "off" {
+		diagnostic := opencode.New(env("OPENCODE_BIN", "opencode"), baseURL, apiKey, env("ERROR_AGENT_MODEL_ID", "auto:fast"))
+		if diagnostic.Configured() {
+			advisor = diagnostic
+			log.Printf("diagnóstico de falhas via OpenCode ativado")
+		}
+	}
+	handler := appserver.New(store, generator, advisor)
 	addr := env("ADDR", ":3000")
 	srv := &http.Server{Addr: addr, Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 10 * time.Minute, IdleTimeout: 60 * time.Second}
 	log.Printf("Cineation disponível em http://localhost%s", addr)

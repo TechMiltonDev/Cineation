@@ -177,6 +177,8 @@ The frontend is embedded into the Go binary.
 | `AI_FALLBACK_MODELS` | `auto:fast` | Comma- or semicolon-separated fallback model IDs |
 | `OPENCODE_BIN` | `opencode` | OpenCode executable path or command |
 | `OPENCODE_MODEL_ID` | `auto:smart` | Model/router ID passed to OpenCode |
+| `ERROR_AGENT` | `auto` | `auto`, `opencode`, or `off`; OpenCode failure diagnosis |
+| `ERROR_AGENT_MODEL_ID` | `auto:fast` | Model/router used only for diagnosis |
 
 Keep credentials in environment variables or a local, untracked environment file. Never commit API keys.
 

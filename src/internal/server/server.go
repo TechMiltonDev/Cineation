@@ -20,14 +20,18 @@ type Generator interface {
 	ModelChain() []string
 }
 
+type ErrorAdvisor interface { Diagnose(context.Context, string, string) (string, error) }
+
 type Handler struct {
 	store *projects.Store
-	ai    Generator
-	mux   *http.ServeMux
+	ai Generator
+	advisor ErrorAdvisor
+	mux *http.ServeMux
 }
 
-func New(s *projects.Store, c Generator) http.Handler {
-	h := &Handler{s, c, http.NewServeMux()}
+func New(s *projects.Store, c Generator, advisors ...ErrorAdvisor) http.Handler {
+	h := &Handler{store:s, ai:c, mux:http.NewServeMux()}
+	if len(advisors)>0 { h.advisor=advisors[0] }
 	h.routes()
 	return security(h.mux)
 }
@@ -179,7 +183,7 @@ func (h *Handler) createScript(w http.ResponseWriter, r *http.Request, id string
 	defer cancel()
 	script, err := h.ai.PlanScript(ctx, in, "cineation-project-"+id)
 	if err != nil {
-		fail(w, 502, err)
+		h.failWithDiagnosis(w, ctx, "criação do roteiro", err)
 		return
 	}
 	encoded, err := json.Marshal(script)
@@ -223,7 +227,7 @@ ROTEIRO JSON:
 	defer cancel()
 	result, e := h.ai.Generate(ctx, in.Prompt, p.HTML, "cineation-project-"+id)
 	if e != nil {
-		fail(w, 502, e)
+		h.failWithDiagnosis(w, ctx, "geração do vídeo em HTML", e)
 		return
 	}
 	if e = validation.HTML(result.HTML); e != nil {
@@ -265,6 +269,15 @@ ROTEIRO JSON:
 	}
 	jsonOut(w, 200, p)
 }
+func (h *Handler) failWithDiagnosis(w http.ResponseWriter, ctx context.Context, operation string, cause error) {
+	if h.advisor == nil { fail(w, 502, cause); return }
+	diagCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	diagnosis, err := h.advisor.Diagnose(diagCtx, operation, cause.Error())
+	if err != nil || strings.TrimSpace(diagnosis)=="" { fail(w,502,cause); return }
+	jsonOut(w,502,map[string]string{"error":cause.Error(),"diagnosis":diagnosis})
+}
+
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, 6<<20)
 	d := json.NewDecoder(r.Body)

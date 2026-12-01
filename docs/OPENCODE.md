@@ -43,3 +43,8 @@ O modo OpenCode não é automaticamente mais barato em tokens. Ele pode chamar o
 - Se o OpenCode não encontrar o modelo, confirme o ID atual no catálogo FreeLLMAPI e ajuste `OPENCODE_MODEL_ID`.
 - Se o provedor não conectar, confira `AI_BASE_URL`, que deve apontar para a base OpenAI-compatible, normalmente terminada em `/v1`.
 - O modo OpenCode exige que a CLI e seus componentes estejam instalados separadamente; eles não fazem parte do binário Go.
+
+
+## Diagnóstico automático de falhas
+
+O OpenCode pode ser chamado após falhas de roteiro ou geração HTML, independentemente do motor principal. `ERROR_AGENT=auto` (padrão) ativa quando a CLI e `AI_API_KEY` estão disponíveis; `ERROR_AGENT=opencode` solicita explicitamente; `ERROR_AGENT=off` desativa. `ERROR_AGENT_MODEL_ID` define o modelo (padrão `auto:fast`). O agente recebe apenas a operação e os erros sanitizados, não recebe chaves nem respostas brutas dos provedores. Usa agente somente de planejamento, workspace temporário, sem shell, edição, rede ou subagentes, e limite de 30 segundos. Se falhar, o erro original é retornado. O agente recomenda ações, mas não altera automaticamente modelos ou credenciais.
