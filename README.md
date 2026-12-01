@@ -8,6 +8,13 @@ Add a product demo here when available:
 Or replace the image with a hosted video link.
 -->
 
+## Download Cineation
+
+**[Download the latest version](https://github.com/TechMiltonDev/Cineation/releases/latest)** · [View all versions and release notes](https://github.com/TechMiltonDev/Cineation/releases)
+
+Prebuilt standalone executables are published for Windows, Linux, and macOS. Each release includes platform-specific archives and SHA-256 checksums. You do not need Go installed to run a downloaded release. See [`docs/INSTALLATION.md`](docs/INSTALLATION.md) for setup instructions and AI provider configuration.
+
+New versions are published automatically whenever a `v*` version tag is pushed to the repository. See the [release workflow](.github/workflows/release.yml).
 ## Features
 
 - **Script creation from a topic:** provide a subject and let the AI develop the narrative and production plan.

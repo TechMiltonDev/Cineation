@@ -1,0 +1,116 @@
+name: Build and publish releases
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Windows x64
+            goos: windows
+            goarch: amd64
+            binary: cineation.exe
+            archive: zip
+          - label: Linux x64
+            goos: linux
+            goarch: amd64
+            binary: cineation
+            archive: tar.gz
+          - label: Linux ARM64
+            goos: linux
+            goarch: arm64
+            binary: cineation
+            archive: tar.gz
+          - label: macOS Intel
+            goos: darwin
+            goarch: amd64
+            binary: cineation
+            archive: tar.gz
+          - label: macOS Apple Silicon
+            goos: darwin
+            goarch: arm64
+            binary: cineation
+            archive: tar.gz
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+          cache-dependency-path: src/go.sum
+
+      - name: Run tests
+        working-directory: src
+        run: go test ./...
+
+      - name: Build executable
+        working-directory: src
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: '0'
+        run: |
+          mkdir -p ../dist/package
+          go build -trimpath -ldflags='-s -w' -o ../dist/package/${{ matrix.binary }} ./cmd/server
+
+      - name: Prepare release package
+        shell: bash
+        run: |
+          cp README.md LICENSE dist/package/
+          mkdir -p dist/package/docs
+          cp docs/INSTALLATION.md dist/package/docs/
+          cd dist
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            zip -r "cineation-${GITHUB_REF_NAME}-${{ matrix.goos }}-${{ matrix.goarch }}.zip" package
+          else
+            tar -czf "cineation-${GITHUB_REF_NAME}-${{ matrix.goos }}-${{ matrix.goarch }}.tar.gz" package
+          fi
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cineation-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/cineation-*
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: cineation-*
+          path: dist
+          merge-multiple: true
+
+      - name: Generate checksums
+        working-directory: dist
+        run: sha256sum cineation-* > SHA256SUMS.txt
+
+      - name: Create release and attach downloads
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          make_latest: ${{ !contains(github.ref_name, '-') }}
+          files: |
+            dist/cineation-*
+            dist/SHA256SUMS.txt
+          fail_on_unmatched_files: true
