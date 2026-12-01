@@ -45,6 +45,7 @@ Thumbs.db
 
 # IDEs
 .idea/
+.si.json
 .vscode/
 *.sublime-workspace
 *.sublime-project
