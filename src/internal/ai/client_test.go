@@ -115,3 +115,37 @@ func TestValidateScriptRejectsTimelineGap(t *testing.T) {
 		t.Fatal("expected timeline gap to be rejected")
 	}
 }
+
+
+func TestProviderConsentErrorIsClassifiedAndSafe(t *testing.T) {
+	err := newHTTPStatusError(http.StatusTooManyRequests, "90", `{"error":{"message":"All models rate-limited. glm-5.3:free needs your consent for ltr, chat, ctai. account google_11203"}}`)
+	if !strings.Contains(err.Error(), "consentimento") {
+		t.Fatalf("expected consent guidance, got %q", err.Error())
+	}
+	if strings.Contains(err.Error(), "google_11203") || strings.Contains(err.Error(), "glm-5.3") {
+		t.Fatalf("provider details leaked to the user: %q", err.Error())
+	}
+	if !shouldFallback(err) {
+		t.Fatal("provider-specific consent failure should allow the next configured model")
+	}
+}
+
+func TestRateLimitErrorShowsRetryDelay(t *testing.T) {
+	err := newHTTPStatusError(http.StatusTooManyRequests, "90", `{"error":"rate limited"}`)
+	if !strings.Contains(err.Error(), "90s") {
+		t.Fatalf("expected retry delay in message, got %q", err.Error())
+	}
+	if !shouldFallback(err) {
+		t.Fatal("rate limit should allow trying the next configured model")
+	}
+}
+
+func TestAuthorizationErrorDoesNotFallback(t *testing.T) {
+	err := newHTTPStatusError(http.StatusForbidden, "", `{"error":"invalid unified API key"}`)
+	if shouldFallback(err) {
+		t.Fatal("invalid unified key should not be retried against every model")
+	}
+	if strings.Contains(err.Error(), "invalid unified API key") {
+		t.Fatal("raw provider response should not be exposed")
+	}
+}
