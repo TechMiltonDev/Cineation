@@ -347,7 +347,7 @@ func (e *httpStatusError) Error() string {
 	case "provider_consent":
 		message := "o roteador de IA encontrou provedores que exigem consentimento e não conseguiu concluir a solicitação"
 		if delay := RetryDelay(e.retryAfter); delay > 0 {
-			message += fmt.Sprintf("; tente novamente em aproximadamente %s", delay)
+			message += fmt.Sprintf("; tente novamente em aproximadamente %ds", int(delay.Seconds()))
 		}
 		return message + ". Autorize os provedores solicitados no painel do roteador ou escolha um modelo de outro provedor habilitado."
 	case "authorization":
@@ -355,7 +355,7 @@ func (e *httpStatusError) Error() string {
 	case "rate_limit":
 		message := "os modelos disponíveis atingiram o limite de requisições (HTTP 429)"
 		if delay := RetryDelay(e.retryAfter); delay > 0 {
-			message += fmt.Sprintf("; aguarde aproximadamente %s", delay)
+			message += fmt.Sprintf("; aguarde aproximadamente %ds", int(delay.Seconds()))
 		}
 		return message + " antes de tentar novamente"
 	default:
