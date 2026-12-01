@@ -133,13 +133,21 @@ const diagnosisTimeout = 30 * time.Second
 
 // Diagnose asks OpenCode to explain a failed operation using a read-only agent.
 func (c *Client) Diagnose(ctx context.Context, operation, failure string) (string, error) {
-	if c.apiKey == "" { return "", errors.New("chave do gateway não configurada para diagnóstico") }
+	if c.apiKey == "" {
+		return "", errors.New("chave do gateway não configurada para diagnóstico")
+	}
 	binary, err := exec.LookPath(c.binary)
-	if err != nil { return "", fmt.Errorf("OpenCode não encontrado: %w", err) }
+	if err != nil {
+		return "", fmt.Errorf("OpenCode não encontrado: %w", err)
+	}
 	workspace, err := os.MkdirTemp("", "cineation-diagnosis-")
-	if err != nil { return "", fmt.Errorf("criar workspace de diagnóstico: %w", err) }
+	if err != nil {
+		return "", fmt.Errorf("criar workspace de diagnóstico: %w", err)
+	}
 	defer os.RemoveAll(workspace)
-	if err := c.writeConfig(workspace); err != nil { return "", err }
+	if err := c.writeConfig(workspace); err != nil {
+		return "", err
+	}
 	message := `Você é o agente de diagnóstico do Cineation. Analise a falha e responda em português, de forma curta e prática. Separe fatos de hipóteses. Recomende uma ação segura. Não invente IDs, provedores, cotas ou configurações. Não recomende tentativas infinitas. Se faltar informação, diga o que verificar. Não execute ferramentas nem tente acessar arquivos ou rede. Responda com CAUSA, AÇÃO RECOMENDADA e SE PODE TENTAR NOVAMENTE.` +
 		"\n\nOPERAÇÃO: " + strings.TrimSpace(operation) + "\nFALHA:\n" + truncate(strings.TrimSpace(failure), 5000)
 	runCtx, cancel := context.WithTimeout(ctx, diagnosisTimeout)
@@ -150,11 +158,15 @@ func (c *Client) Diagnose(ctx context.Context, operation, failure string) (strin
 	stdout.limit, stderr.limit = 256<<10, 32<<10
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
-		if runCtx.Err() != nil { return "", errors.New("diagnóstico OpenCode excedeu 30 segundos") }
+		if runCtx.Err() != nil {
+			return "", errors.New("diagnóstico OpenCode excedeu 30 segundos")
+		}
 		return "", fmt.Errorf("diagnóstico OpenCode falhou: %w: %s", err, truncate(strings.TrimSpace(stderr.String()), 500))
 	}
 	answer := extractTextEvents(stdout.String())
-	if answer == "" { return "", errors.New("OpenCode não retornou texto de diagnóstico") }
+	if answer == "" {
+		return "", errors.New("OpenCode não retornou texto de diagnóstico")
+	}
 	return truncate(answer, 3000), nil
 }
 

@@ -20,18 +20,22 @@ type Generator interface {
 	ModelChain() []string
 }
 
-type ErrorAdvisor interface { Diagnose(context.Context, string, string) (string, error) }
+type ErrorAdvisor interface {
+	Diagnose(context.Context, string, string) (string, error)
+}
 
 type Handler struct {
-	store *projects.Store
-	ai Generator
+	store   *projects.Store
+	ai      Generator
 	advisor ErrorAdvisor
-	mux *http.ServeMux
+	mux     *http.ServeMux
 }
 
 func New(s *projects.Store, c Generator, advisors ...ErrorAdvisor) http.Handler {
-	h := &Handler{store:s, ai:c, mux:http.NewServeMux()}
-	if len(advisors)>0 { h.advisor=advisors[0] }
+	h := &Handler{store: s, ai: c, mux: http.NewServeMux()}
+	if len(advisors) > 0 {
+		h.advisor = advisors[0]
+	}
 	h.routes()
 	return security(h.mux)
 }
@@ -270,12 +274,18 @@ ROTEIRO JSON:
 	jsonOut(w, 200, p)
 }
 func (h *Handler) failWithDiagnosis(w http.ResponseWriter, ctx context.Context, operation string, cause error) {
-	if h.advisor == nil { fail(w, 502, cause); return }
+	if h.advisor == nil {
+		fail(w, 502, cause)
+		return
+	}
 	diagCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	diagnosis, err := h.advisor.Diagnose(diagCtx, operation, cause.Error())
-	if err != nil || strings.TrimSpace(diagnosis)=="" { fail(w,502,cause); return }
-	jsonOut(w,502,map[string]string{"error":cause.Error(),"diagnosis":diagnosis})
+	if err != nil || strings.TrimSpace(diagnosis) == "" {
+		fail(w, 502, cause)
+		return
+	}
+	jsonOut(w, 502, map[string]string{"error": cause.Error(), "diagnosis": diagnosis})
 }
 
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {

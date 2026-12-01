@@ -139,7 +139,9 @@ func (c *Client) PlanScript(ctx context.Context, req ScriptRequest, sessionID ..
 			return Script{}, lastErr
 		}
 	}
-	if len(attemptErrors) > 1 { lastErr = errors.Join(attemptErrors...) }
+	if len(attemptErrors) > 1 {
+		lastErr = errors.Join(attemptErrors...)
+	}
 	return Script{}, fmt.Errorf("não foi possível criar o roteiro: %w", lastErr)
 }
 
@@ -252,7 +254,9 @@ func (c *Client) Generate(ctx context.Context, prompt, existing string, sessionI
 			return Result{}, lastErr
 		}
 	}
-	if len(attemptErrors) > 1 { lastErr = errors.Join(attemptErrors...) }
+	if len(attemptErrors) > 1 {
+		lastErr = errors.Join(attemptErrors...)
+	}
 	return Result{}, fmt.Errorf("todos os modelos configurados falharam: %w", lastErr)
 }
 
