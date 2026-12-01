@@ -66,3 +66,13 @@ func TestWriteConfigUsesFreeLLMAPIAndRestrictsTools(t *testing.T) {
 		}
 	}
 }
+
+
+func TestExtractTextEvents(t *testing.T) {
+	output := "{\"type\":\"step_start\"}\n" +
+		"{\"type\":\"text\",\"part\":{\"type\":\"text\",\"text\":\"CAUSA: limite 429.\"}}\n" +
+		"{\"type\":\"text\",\"part\":{\"type\":\"text\",\"text\":\" AÇÃO: trocar modelo.\"}}\n"
+	got := extractTextEvents(output)
+	want := "CAUSA: limite 429. AÇÃO: trocar modelo."
+	if got != want { t.Fatalf("got %q, want %q", got, want) }
+}
