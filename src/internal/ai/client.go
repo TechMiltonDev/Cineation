@@ -200,7 +200,7 @@ func (c *Client) requestJSON(ctx context.Context, model, system, user string, ta
 		return err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return &httpStatusError{status: resp.StatusCode, retryAfter: resp.Header.Get("Retry-After"), body: truncate(string(data), 800)}
+		return newHTTPStatusError(resp.StatusCode, resp.Header.Get("Retry-After"), truncate(string(data), 4000))
 	}
 	var env struct {
 		Choices []struct {
@@ -286,7 +286,7 @@ func (c *Client) generateWithModel(ctx context.Context, model, system, user stri
 		return Result{}, err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return Result{}, &httpStatusError{status: resp.StatusCode, retryAfter: resp.Header.Get("Retry-After"), body: truncate(string(responseBody), 1000)}
+		return Result{}, newHTTPStatusError(resp.StatusCode, resp.Header.Get("Retry-After"), truncate(string(responseBody), 4000))
 	}
 
 	var envelope struct {
@@ -324,27 +324,55 @@ func (c *Client) generateWithModel(ctx context.Context, model, system, user stri
 type httpStatusError struct {
 	status     int
 	retryAfter string
-	body       string
+	body       string // retained only for classification; never returned to the UI
+	kind       string
+}
+
+func newHTTPStatusError(status int, retryAfter, body string) *httpStatusError {
+	lower := strings.ToLower(body)
+	kind := "api"
+	if strings.Contains(lower, "needs your consent") ||
+		(strings.Contains(lower, "consent") && (strings.Contains(lower, "provider") || strings.Contains(lower, "provedor"))) {
+		kind = "provider_consent"
+	} else if status == http.StatusUnauthorized || status == http.StatusForbidden {
+		kind = "authorization"
+	} else if status == http.StatusTooManyRequests {
+		kind = "rate_limit"
+	}
+	return &httpStatusError{status: status, retryAfter: strings.TrimSpace(retryAfter), body: body, kind: kind}
 }
 
 func (e *httpStatusError) Error() string {
-	message := fmt.Sprintf("API retornou HTTP %d", e.status)
-	if e.retryAfter != "" {
-		message += " (Retry-After: " + e.retryAfter + ")"
+	switch e.kind {
+	case "provider_consent":
+		message := "o roteador de IA encontrou provedores que exigem consentimento e não conseguiu concluir a solicitação"
+		if delay := RetryDelay(e.retryAfter); delay > 0 {
+			message += fmt.Sprintf("; tente novamente em aproximadamente %s", delay)
+		}
+		return message + ". Autorize os provedores solicitados no painel do roteador ou escolha um modelo de outro provedor habilitado."
+	case "authorization":
+		return fmt.Sprintf("o serviço de IA recusou a autenticação ou o acesso (HTTP %d); confira a chave unificada e as permissões do provedor", e.status)
+	case "rate_limit":
+		message := "os modelos disponíveis atingiram o limite de requisições (HTTP 429)"
+		if delay := RetryDelay(e.retryAfter); delay > 0 {
+			message += fmt.Sprintf("; aguarde aproximadamente %s", delay)
+		}
+		return message + " antes de tentar novamente"
+	default:
+		return fmt.Sprintf("serviço de IA retornou HTTP %d; tente outro modelo ou confira o painel do gateway", e.status)
 	}
-	if e.body != "" {
-		message += ": " + e.body
-	}
-	return message
 }
 
 func shouldFallback(err error) bool {
 	var statusErr *httpStatusError
 	if errors.As(err, &statusErr) {
-		return statusErr.status == http.StatusRequestTimeout || statusErr.status == http.StatusTooManyRequests || statusErr.status == http.StatusBadRequest || statusErr.status == http.StatusNotFound || statusErr.status >= 500
+		// Consent is specific to routed providers. The next configured model may
+		// use a different provider, so keep the fallback chain moving.
+		if statusErr.kind == "provider_consent" || statusErr.kind == "rate_limit" {
+			return true
+		}
+		return statusErr.status == http.StatusRequestTimeout || statusErr.status == http.StatusBadRequest || statusErr.status == http.StatusNotFound || statusErr.status >= 500
 	}
-	// Invalid model output, transient network errors and malformed envelopes can
-	// be recovered by moving to the next configured model.
 	return true
 }
 
