@@ -1,0 +1,75 @@
+{
+  "title": "How Volcanic Islands Are Formed",
+  "concept": "A concise visual explanation of how underwater volcanic activity can build an island over time.",
+  "audience": "General audience",
+  "style": "Clean educational documentary with cinematic transitions",
+  "palette": [
+    "#0B1F33",
+    "#167D9A",
+    "#F4A261",
+    "#F5F1E8"
+  ],
+  "format": "16:9",
+  "narration": "Volcanic islands can emerge when repeated eruptions build layers of lava on the ocean floor. Over time, the growing volcano may rise above sea level.",
+  "scenes": [
+    {
+      "number": 1,
+      "start_seconds": 0,
+      "end_seconds": 10,
+      "purpose": "Introduce the underwater setting and locate the volcanic source.",
+      "visual_description": "A wide ocean cross-section. The water surface sits in the upper third, with a dark seafloor below and a small underwater volcanic vent at center.",
+      "animation_and_action": "Begin with a slow camera push toward the seafloor. A subtle glow appears at the vent, followed by a small plume of bubbles.",
+      "camera": "Wide establishing shot, then a gentle forward dolly.",
+      "narration": "Far below the ocean surface, volcanic activity can begin building a mountain from the seafloor.",
+      "on_screen_text": "A volcano begins underwater",
+      "transition_to_next": "Dissolve into a closer cross-section of the growing volcano.",
+      "sound_design": "Low underwater ambience with a soft rising rumble.",
+      "assets": [
+        "ocean cross-section",
+        "underwater volcanic vent"
+      ]
+    },
+    {
+      "number": 2,
+      "start_seconds": 10,
+      "end_seconds": 20,
+      "purpose": "Show how repeated eruptions add material and increase the volcano's height.",
+      "visual_description": "A simplified cross-section of a submarine volcano. Bright lava layers accumulate around the central vent, forming a taller cone.",
+      "animation_and_action": "Animate two gentle eruption pulses. Each pulse adds a visible layer to the cone; keep the growth gradual and easy to follow.",
+      "camera": "Medium cross-section shot with a slight upward tracking movement.",
+      "narration": "Repeated eruptions deposit layers of lava and rock, gradually raising the volcanic structure.",
+      "on_screen_text": "Layers build upward",
+      "transition_to_next": "Match cut from the rising cone to the ocean surface above it.",
+      "sound_design": "Two muted eruption sounds under the narration.",
+      "assets": [
+        "volcanic cone",
+        "lava layers",
+        "central vent"
+      ]
+    },
+    {
+      "number": 3,
+      "start_seconds": 20,
+      "end_seconds": 30,
+      "purpose": "Reveal the island emerging above the water and summarize the process.",
+      "visual_description": "The volcano reaches the ocean surface. A small rocky island rises above the water, with a calm horizon and a clear silhouette.",
+      "animation_and_action": "Continue the upward growth until the summit clears the surface. Pull back to reveal the island and surrounding ocean.",
+      "camera": "Wide reveal shot with a slow pullback.",
+      "narration": "If the volcano grows high enough, its summit can emerge above sea level and form a volcanic island.",
+      "on_screen_text": "An island emerges",
+      "transition_to_next": "Fade to a clean final title.",
+      "sound_design": "Ocean ambience returns; finish with a restrained musical resolve.",
+      "assets": [
+        "volcanic island",
+        "ocean horizon"
+      ]
+    }
+  ],
+  "audio": "Clear narration, restrained ambient music, and subtle sound effects.",
+  "ending": "Hold on the island silhouette with the title: From Seafloor to Island.",
+  "production_notes": [
+    "Use simple readable shapes and clear labels.",
+    "Keep all scene timing continuous from 0 to 30 seconds.",
+    "The storyboard is an illustrative example, not scientific source material."
+  ]
+}
